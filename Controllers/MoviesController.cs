@@ -47,13 +47,77 @@ namespace MSSV_NguyenNhatLinh.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Movie movie)
         {
+            // Debug: Log ModelState errors before validation
+            if (!ModelState.IsValid)
+            {
+                foreach (var error in ModelState)
+                {
+                    if (error.Value.Errors.Count > 0)
+                    {
+                        foreach (var err in error.Value.Errors)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"Key: {error.Key}, Error: {err.ErrorMessage}");
+                        }
+                    }
+                }
+            }
+            
             if (ModelState.IsValid)
             {
-                HandleUpload(movie);
-                _context.Add(movie);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
+                try
+                {
+                    HandleUpload(movie);
+                    _context.Add(movie);
+                    await _context.SaveChangesAsync();
+                    return RedirectToAction(nameof(Index));
+                }
+                catch (Microsoft.EntityFrameworkCore.DbUpdateException dbEx)
+                {
+                    string errorMessage = "Lỗi khi lưu dữ liệu vào database.";
+                    
+                    // Kiểm tra lỗi truncation
+                    if (dbEx.InnerException is Microsoft.Data.SqlClient.SqlException sqlEx)
+                    {
+                        if (sqlEx.Message.Contains("truncated"))
+                        {
+                            if (sqlEx.Message.Contains("Summary"))
+                            {
+                                errorMessage = "Tóm tắt quá dài. Vui lòng rút ngắn lại (tối đa 2000 ký tự).";
+                                ModelState.AddModelError("Summary", errorMessage);
+                            }
+                            else
+                            {
+                                errorMessage = "Dữ liệu quá dài. Vui lòng kiểm tra lại các trường nhập liệu.";
+                            }
+                        }
+                        else
+                        {
+                            errorMessage = $"Lỗi database: {sqlEx.Message}";
+                        }
+                    }
+                    else
+                    {
+                        errorMessage = $"Lỗi: {dbEx.Message}";
+                        if (dbEx.InnerException != null)
+                        {
+                            errorMessage += $" Chi tiết: {dbEx.InnerException.Message}";
+                        }
+                    }
+                    
+                    ModelState.AddModelError("", errorMessage);
+                    System.Diagnostics.Debug.WriteLine($"DbUpdateException: {errorMessage}");
+                }
+                catch (Exception ex)
+                {
+                    ModelState.AddModelError("", $"Lỗi khi lưu: {ex.Message}");
+                    System.Diagnostics.Debug.WriteLine($"Exception: {ex.Message}");
+                    if (ex.InnerException != null)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"Inner Exception: {ex.InnerException.Message}");
+                    }
+                }
             }
+            
             ViewData["GenreID"] = new SelectList(_context.Genres, "ID", "Name", movie.GenreID);
             return View(movie);
         }
@@ -150,14 +214,13 @@ namespace MSSV_NguyenNhatLinh.Controllers
             }
 
             var hoaDon = HttpContext.Session.Get<HoaDon>("HoaDon");
-            if (hoaDon == null || hoaDon.MaHoaDon == 0)
+            if (hoaDon == null)
             {
                 hoaDon = new HoaDon
                 {
-                    NgayLap = DateTime.Now
+                    NgayLap = DateTime.Now,
+                    ChiTietHoaDons = new List<ChiTietHoaDon>()
                 };
-                _context.HoaDons.Add(hoaDon);
-                _context.SaveChanges();
             }
 
             var chiTiet = hoaDon.ChiTietHoaDons.FirstOrDefault(x => x.MaMovie == id);
@@ -168,22 +231,27 @@ namespace MSSV_NguyenNhatLinh.Controllers
                     MaMovie = id,
                     MovieObj = movie,
                     HoaDonObj = hoaDon,
-                    MaHoaDon = hoaDon.MaHoaDon,
                     SoLuong = 1
                 };
                 hoaDon.ChiTietHoaDons.Add(chiTiet);
-                _context.ChiTietHoaDons.Add(chiTiet);
             }
             else
             {
                 chiTiet.SoLuong++;
-                _context.ChiTietHoaDons.Update(chiTiet);
             }
 
-            hoaDon.TongTien = hoaDon.ChiTietHoaDons.Sum(x => x.SoLuong * (double)x.MovieObj.Price);
+            // Tính tổng tiền từ các chi tiết trong session
+            hoaDon.TongTien = hoaDon.ChiTietHoaDons.Sum(x => 
+            {
+                // Nếu MovieObj chưa được load, load lại từ database
+                if (x.MovieObj == null)
+                {
+                    x.MovieObj = _context.Movies.FirstOrDefault(m => m.ID == x.MaMovie);
+                }
+                return x.SoLuong * (double)(x.MovieObj?.Price ?? 0);
+            });
 
             HttpContext.Session.Set("HoaDon", hoaDon);
-            _context.SaveChanges();
 
             return View(hoaDon);
         }
@@ -200,12 +268,19 @@ namespace MSSV_NguyenNhatLinh.Controllers
             if (chiTiet != null)
             {
                 hoaDon.ChiTietHoaDons.Remove(chiTiet);
-                _context.ChiTietHoaDons.Remove(chiTiet);
             }
 
-            hoaDon.TongTien = hoaDon.ChiTietHoaDons.Sum(x => x.SoLuong * (double)x.MovieObj.Price);
+            // Tính lại tổng tiền
+            hoaDon.TongTien = hoaDon.ChiTietHoaDons.Sum(x => 
+            {
+                if (x.MovieObj == null)
+                {
+                    x.MovieObj = _context.Movies.FirstOrDefault(m => m.ID == x.MaMovie);
+                }
+                return x.SoLuong * (double)(x.MovieObj?.Price ?? 0);
+            });
+            
             HttpContext.Session.Set("HoaDon", hoaDon);
-            _context.SaveChanges();
 
             return View("AddToCart", hoaDon);
         }

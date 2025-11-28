@@ -3,6 +3,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace MSSV_NguyenNhatLinh.Models
 {
+    [Table("ChiTietHoaDon")]
     public class ChiTietHoaDon
     {
         [Key]

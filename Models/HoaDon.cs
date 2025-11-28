@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace MSSV_NguyenNhatLinh.Models
 {
+    [Table("HoaDon")]
     public class HoaDon
     {
         public HoaDon()

@@ -4,41 +4,88 @@
     ViewData["Title"] = "Giỏ hàng";
 }
 
-<h2>Your cart</h2>
-<table id="cartTable" class="table">
-    <thead>
-        <tr>
-            <th>Số lượng</th>
-            <th>Sản phẩm</th>
-            <th class="text-end">Giá</th>
-            <th class="text-end">Thành tiền</th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var hoaDonChiTiet in Model.ChiTietHoaDons)
-        {
-            <tr>
-                <td class="text-center">@hoaDonChiTiet.SoLuong</td>
-                <td>@hoaDonChiTiet.MovieObj.Title</td>
-                <td class="text-end">@hoaDonChiTiet.MovieObj.Price.ToString("c")</td>
-                <td class="text-end">@((hoaDonChiTiet.SoLuong * hoaDonChiTiet.MovieObj.Price).ToString("c"))</td>
-                <td>
-                    <a asp-action="RemoveFromCart" asp-route-maMovies="@hoaDonChiTiet.MaMovie"
-                       class="btn btn-sm btn-warning">Remove</a>
-                </td>
-            </tr>
-        }
-    </tbody>
-    <tfoot>
-        <tr>
-            <td colspan="3" class="text-end">Total:</td>
-            <td class="text-end">@Model.TongTien.ToString("c")</td>
-            <td></td>
-        </tr>
-    </tfoot>
-</table>
-<div class="text-center">
-    <a asp-action="Index" class="btn btn-primary">Continue shopping</a>
-    <a asp-action="Checkout" class="btn btn-success">Checkout now</a>
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0 fw-bold">🛒 Giỏ hàng của bạn</h2>
+        <a asp-action="Index" class="btn btn-outline-primary">
+            ← Tiếp tục mua sắm
+        </a>
+    </div>
+
+    @if (Model.ChiTietHoaDons == null || !Model.ChiTietHoaDons.Any())
+    {
+        <div class="alert alert-info text-center py-5">
+            <h4>Giỏ hàng trống</h4>
+            <p class="mb-0">Bạn chưa có sản phẩm nào trong giỏ hàng.</p>
+            <a asp-action="Index" class="btn btn-primary mt-3">Xem danh sách phim</a>
+        </div>
+    }
+    else
+    {
+        <div class="card shadow-sm">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 10%;" class="text-center">SL</th>
+                                <th style="width: 40%;">Sản phẩm</th>
+                                <th style="width: 20%;" class="text-end">Đơn giá</th>
+                                <th style="width: 20%;" class="text-end">Thành tiền</th>
+                                <th style="width: 10%;" class="text-center">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var hoaDonChiTiet in Model.ChiTietHoaDons)
+                            {
+                                <tr>
+                                    <td class="text-center align-middle">
+                                        <span class="badge bg-primary rounded-pill">@hoaDonChiTiet.SoLuong</span>
+                                    </td>
+                                    <td class="align-middle">
+                                        <strong>@(hoaDonChiTiet.MovieObj?.Title ?? "N/A")</strong>
+                                    </td>
+                                    <td class="text-end align-middle">
+                                        @(hoaDonChiTiet.MovieObj?.Price.ToString("0,000") ?? "0") VND
+                                    </td>
+                                    <td class="text-end align-middle">
+                                        <strong class="text-primary">
+                                            @((hoaDonChiTiet.SoLuong * (hoaDonChiTiet.MovieObj?.Price ?? 0)).ToString("0,000")) VND
+                                        </strong>
+                                    </td>
+                                    <td class="text-center align-middle">
+                                        <a asp-action="RemoveFromCart" asp-route-maMovies="@hoaDonChiTiet.MaMovie"
+                                           class="btn btn-sm btn-outline-danger"
+                                           onclick="return confirm('Bạn có chắc muốn xóa sản phẩm này?');">
+                                            🗑️ Xóa
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr>
+                                <td colspan="3" class="text-end fw-bold fs-5">Tổng cộng:</td>
+                                <td class="text-end">
+                                    <strong class="text-success fs-5">
+                                        @Model.TongTien.ToString("0,000") VND
+                                    </strong>
+                                </td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mt-4">
+            <a asp-action="Index" class="btn btn-outline-secondary btn-lg">
+                ← Tiếp tục mua sắm
+            </a>
+            <a asp-action="Checkout" class="btn btn-success btn-lg">
+                ✅ Thanh toán ngay
+            </a>
+        </div>
+    }
 </div>

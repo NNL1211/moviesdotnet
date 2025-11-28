@@ -4,61 +4,125 @@
     ViewData["Title"] = ViewContext.RouteData.Values["action"]!.ToString();
 }
 
-<h2>@ViewData["Title"]</h2>
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="card-title mb-0">➕ @ViewData["Title"]</h3>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Create" method="post" enctype="multipart/form-data" id="createMovieForm">
+                        <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
 
-<div class="row">
-    <div class="col-md-6">
-        <form asp-action="@ViewContext.RouteData.Values["action"]" enctype="multipart/form-data">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                        <div class="mb-3">
+                            <label asp-for="Title" class="form-label fw-bold">📝 Tiêu đề <span class="text-danger">*</span></label>
+                            <input asp-for="Title" class="form-control" required placeholder="Nhập tiêu đề phim" />
+                            <span asp-validation-for="Title" class="text-danger"></span>
+                        </div>
 
-            <div class="form-group mb-2">
-                <label asp-for="Title" class="control-label"></label>
-                <input asp-for="Title" class="form-control" />
-                <span asp-validation-for="Title" class="text-danger"></span>
+                        <div class="mb-3">
+                            <label asp-for="Summary" class="form-label fw-bold">📄 Tóm tắt</label>
+                            <textarea asp-for="Summary" class="form-control" rows="4" maxlength="200" placeholder="Nhập tóm tắt phim"></textarea>
+                            <span asp-validation-for="Summary" class="text-danger"></span>
+                            <small class="form-text text-muted">Tối đa 200 ký tự</small>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="ReleaseDate" class="form-label fw-bold">📅 Ngày phát hành <span class="text-danger">*</span></label>
+                                <input asp-for="ReleaseDate" type="date" class="form-control" required />
+                                <span asp-validation-for="ReleaseDate" class="text-danger"></span>
+                                <small class="form-text text-muted">Phải >= hôm nay</small>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="GenreID" class="form-label fw-bold">🏷️ Thể loại <span class="text-danger">*</span></label>
+                                <select asp-for="GenreID" class="form-select" asp-items="ViewBag.GenreID">
+                                    <option value="">-- Chọn thể loại --</option>
+                                </select>
+                                <span asp-validation-for="GenreID" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Price" class="form-label fw-bold">💰 Giá (VND) <span class="text-danger">*</span></label>
+                                <input asp-for="Price" type="number" step="0.01" min="5000" class="form-control" placeholder="5000" />
+                                <span asp-validation-for="Price" class="text-danger"></span>
+                                <small class="form-text text-muted">Tối thiểu: 5,000 VND</small>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Rated" class="form-label fw-bold">⭐ Xếp hạng <span class="text-danger">*</span></label>
+                                <input asp-for="Rated" type="number" step="0.1" min="1" max="5" class="form-control" placeholder="1-5" />
+                                <span asp-validation-for="Rated" class="text-danger"></span>
+                                <small class="form-text text-muted">Từ 1 đến 5</small>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label asp-for="PictureUpload" class="form-label fw-bold">🖼️ Hình ảnh</label>
+                            <input asp-for="PictureUpload" type="file" class="form-control" accept="image/*" />
+                            <span asp-validation-for="PictureUpload" class="text-danger"></span>
+                            <small class="form-text text-muted">Chọn file hình ảnh cho phim</small>
+                        </div>
+
+                        <div class="d-flex gap-2 justify-content-end">
+                            <a asp-action="Index" class="btn btn-outline-secondary">← Quay lại</a>
+                            <button type="submit" class="btn btn-primary" id="submitBtn">
+                                💾 Lưu
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
-
-            <div class="form-group mb-2">
-                <label asp-for="Summary" class="control-label"></label>
-                <input asp-for="Summary" class="form-control" />
-                <span asp-validation-for="Summary" class="text-danger"></span>
-            </div>
-
-            <div class="form-group mb-2">
-                <label asp-for="ReleaseDate" class="control-label"></label>
-                <input asp-for="ReleaseDate" class="form-control" />
-                <span asp-validation-for="ReleaseDate" class="text-danger"></span>
-            </div>
-
-            <div class="form-group mb-2">
-                <label asp-for="GenreID" class="control-label"></label>
-                <select asp-for="GenreID" class="form-control" asp-items="ViewBag.GenreID"></select>
-                <span asp-validation-for="GenreID" class="text-danger"></span>
-            </div>
-
-            <div class="form-group mb-2">
-                <label asp-for="Price" class="control-label"></label>
-                <input asp-for="Price" class="form-control" />
-                <span asp-validation-for="Price" class="text-danger"></span>
-            </div>
-
-            <div class="form-group mb-2">
-                <label asp-for="Rated" class="control-label"></label>
-                <input asp-for="Rated" class="form-control" />
-                <span asp-validation-for="Rated" class="text-danger"></span>
-            </div>
-
-            <div class="form-group mb-3">
-                <label asp-for="PictureUpload" class="control-label"></label>
-                <input asp-for="PictureUpload" type="file" class="form-control" />
-                <span asp-validation-for="PictureUpload" class="text-danger"></span>
-            </div>
-
-            <button type="submit" class="btn btn-primary">Lưu</button>
-            <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
-        </form>
+        </div>
     </div>
 </div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(document).ready(function() {
+            // Normal submit with validation
+            $('#createMovieForm').on('submit', function(e) {
+                console.log('Form submitting...');
+                var isValid = $(this).valid();
+                console.log('Form valid:', isValid);
+                
+                if (!isValid) {
+                    console.log('Form validation failed');
+                    var errors = [];
+                    $(this).find(':input').each(function() {
+                        if (!$(this).valid()) {
+                            var fieldName = $(this).attr('name') || $(this).attr('id');
+                            var errorText = $(this).closest('.form-group').find('.text-danger').text();
+                            if (errorText) {
+                                errors.push({ field: fieldName, error: errorText });
+                            }
+                        }
+                    });
+                    console.log('Validation errors:', errors);
+                    
+                    // Show alert if validation fails
+                    if (errors.length > 0) {
+                        var errorMsg = 'Có lỗi validation:\n';
+                        errors.forEach(function(err) {
+                            errorMsg += '- ' + err.field + ': ' + err.error + '\n';
+                        });
+                        alert(errorMsg);
+                    }
+                } else {
+                    console.log('Form is valid, submitting...');
+                }
+            });
+            
+            // Log all form fields on page load
+            console.log('Form fields:');
+            $('#createMovieForm').find(':input').each(function() {
+                console.log('- ' + ($(this).attr('name') || $(this).attr('id')) + ': ' + $(this).val());
+            });
+        });
+    </script>
 }

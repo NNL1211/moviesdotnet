@@ -1,6 +1,29 @@
 @{
-    ViewData["Title"] = "Order Submitted";
+    ViewData["Title"] = "Đặt hàng thành công";
 }
 
-<h2>Thanks!</h2>
-<p>Thanks for placing your order. We'll ship your goods as soon as possible.</p>
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 text-center">
+            <div class="card shadow-sm border-success">
+                <div class="card-body py-5">
+                    <div class="mb-4">
+                        <div class="display-1 text-success">✅</div>
+                    </div>
+                    <h2 class="text-success mb-3">Cảm ơn bạn!</h2>
+                    <p class="lead text-muted mb-4">
+                        Đơn hàng của bạn đã được ghi nhận thành công.
+                    </p>
+                    <p class="text-muted mb-4">
+                        Chúng tôi sẽ giao hàng cho bạn trong thời gian sớm nhất có thể.
+                    </p>
+                    <div class="d-flex gap-2 justify-content-center">
+                        <a asp-action="Index" class="btn btn-primary btn-lg">
+                            🏠 Về trang chủ
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
