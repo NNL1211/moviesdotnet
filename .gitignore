@@ -1,0 +1,6 @@
+bin/
+obj/
+.vs/
+wwwroot/lib/
+wwwroot/uploads/
+appsettings.Development.json

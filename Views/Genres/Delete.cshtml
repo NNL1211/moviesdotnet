@@ -1,0 +1,22 @@
+@model MSSV_NguyenNhatLinh.Models.Genre
+
+@{
+    ViewData["Title"] = "Xóa thể loại";
+}
+
+<h1 class="mb-4 text-danger">Xóa thể loại</h1>
+
+<div class="card shadow-sm border-danger">
+    <div class="card-body">
+        <h5 class="card-title">@Model.Name</h5>
+
+        <p class="text-muted">Bạn có chắc muốn xóa thể loại này?</p>
+
+        <form asp-action="Delete">
+            <input type="hidden" asp-for="ID" />
+
+            <button type="submit" class="btn btn-danger">Xóa</button>
+            <a asp-action="Index" class="btn btn-secondary">Hủy</a>
+        </form>
+    </div>
+</div>

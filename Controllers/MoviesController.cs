@@ -1,0 +1,260 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+using MSSV_NguyenNhatLinh.Data;
+using MSSV_NguyenNhatLinh.Extension;
+using MSSV_NguyenNhatLinh.Models;
+
+namespace MSSV_NguyenNhatLinh.Controllers
+{
+    public class MoviesController : Controller
+    {
+        private readonly ApplicationDbContext _context;
+
+        public MoviesController(ApplicationDbContext context)
+        {
+            _context = context;
+        }
+
+        public async Task<IActionResult> Index()
+        {
+            var movies = await _context.Movies.Include(m => m.GenreObj).ToListAsync();
+            return View(movies);
+        }
+
+        public async Task<IActionResult> Details(int? id)
+        {
+            if (id == null) return NotFound();
+            var movie = await _context.Movies
+                .Include(m => m.GenreObj)
+                .FirstOrDefaultAsync(m => m.ID == id);
+            if (movie == null) return NotFound();
+            return View(movie);
+        }
+
+        public IActionResult Create()
+        {
+            ViewData["GenreID"] = new SelectList(_context.Genres, "ID", "Name");
+            return View();
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create(Movie movie)
+        {
+            if (ModelState.IsValid)
+            {
+                HandleUpload(movie);
+                _context.Add(movie);
+                await _context.SaveChangesAsync();
+                return RedirectToAction(nameof(Index));
+            }
+            ViewData["GenreID"] = new SelectList(_context.Genres, "ID", "Name", movie.GenreID);
+            return View(movie);
+        }
+
+        public async Task<IActionResult> Edit(int? id)
+        {
+            if (id == null) return NotFound();
+            var movie = await _context.Movies.FindAsync(id);
+            if (movie == null) return NotFound();
+            ViewData["GenreID"] = new SelectList(_context.Genres, "ID", "Name", movie.GenreID);
+            return View(movie);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(int id, Movie movie)
+        {
+            if (id != movie.ID) return NotFound();
+
+            if (ModelState.IsValid)
+            {
+                try
+                {
+                    HandleUpload(movie);
+                    _context.Update(movie);
+                    await _context.SaveChangesAsync();
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    if (!_context.Movies.Any(e => e.ID == movie.ID))
+                        return NotFound();
+                    else
+                        throw;
+                }
+                return RedirectToAction(nameof(Index));
+            }
+            ViewData["GenreID"] = new SelectList(_context.Genres, "ID", "Name", movie.GenreID);
+            return View(movie);
+        }
+
+        public async Task<IActionResult> Delete(int? id)
+        {
+            if (id == null) return NotFound();
+            var movie = await _context.Movies.FirstOrDefaultAsync(m => m.ID == id);
+            if (movie == null) return NotFound();
+            return View(movie);
+        }
+
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var movie = await _context.Movies.FindAsync(id);
+            if (movie != null)
+            {
+                _context.Movies.Remove(movie);
+                await _context.SaveChangesAsync();
+            }
+            return RedirectToAction(nameof(Index));
+        }
+
+        private void HandleUpload(Movie movie)
+        {
+            if (movie.PictureUpload != null)
+            {
+                var folder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/images");
+                if (!Directory.Exists(folder))
+                {
+                    Directory.CreateDirectory(folder);
+                }
+
+                string fileName = Path.GetFileName(movie.PictureUpload.FileName);
+                string path = Path.Combine(folder, fileName);
+                using (var stream = System.IO.File.Create(path))
+                {
+                    movie.PictureUpload.CopyTo(stream);
+                }
+                movie.PicturePath = "/images/" + fileName;
+            }
+            else if (string.IsNullOrEmpty(movie.PicturePath))
+            {
+                movie.PicturePath = "/images/no-image.jpg";
+            }
+        }
+
+        // Shopping cart
+
+        public IActionResult AddToCart(int id)
+        {
+            var movie = _context.Movies.FirstOrDefault(x => x.ID == id);
+            if (movie == null)
+            {
+                return RedirectToAction(nameof(Index));
+            }
+
+            var hoaDon = HttpContext.Session.Get<HoaDon>("HoaDon");
+            if (hoaDon == null || hoaDon.MaHoaDon == 0)
+            {
+                hoaDon = new HoaDon
+                {
+                    NgayLap = DateTime.Now
+                };
+                _context.HoaDons.Add(hoaDon);
+                _context.SaveChanges();
+            }
+
+            var chiTiet = hoaDon.ChiTietHoaDons.FirstOrDefault(x => x.MaMovie == id);
+            if (chiTiet == null)
+            {
+                chiTiet = new ChiTietHoaDon
+                {
+                    MaMovie = id,
+                    MovieObj = movie,
+                    HoaDonObj = hoaDon,
+                    MaHoaDon = hoaDon.MaHoaDon,
+                    SoLuong = 1
+                };
+                hoaDon.ChiTietHoaDons.Add(chiTiet);
+                _context.ChiTietHoaDons.Add(chiTiet);
+            }
+            else
+            {
+                chiTiet.SoLuong++;
+                _context.ChiTietHoaDons.Update(chiTiet);
+            }
+
+            hoaDon.TongTien = hoaDon.ChiTietHoaDons.Sum(x => x.SoLuong * (double)x.MovieObj.Price);
+
+            HttpContext.Session.Set("HoaDon", hoaDon);
+            _context.SaveChanges();
+
+            return View(hoaDon);
+        }
+
+        public IActionResult RemoveFromCart(int maMovies)
+        {
+            var hoaDon = HttpContext.Session.Get<HoaDon>("HoaDon");
+            if (hoaDon == null)
+            {
+                return RedirectToAction(nameof(Index));
+            }
+
+            var chiTiet = hoaDon.ChiTietHoaDons.FirstOrDefault(x => x.MaMovie == maMovies);
+            if (chiTiet != null)
+            {
+                hoaDon.ChiTietHoaDons.Remove(chiTiet);
+                _context.ChiTietHoaDons.Remove(chiTiet);
+            }
+
+            hoaDon.TongTien = hoaDon.ChiTietHoaDons.Sum(x => x.SoLuong * (double)x.MovieObj.Price);
+            HttpContext.Session.Set("HoaDon", hoaDon);
+            _context.SaveChanges();
+
+            return View("AddToCart", hoaDon);
+        }
+
+        public IActionResult Checkout()
+        {
+            return View(new ShippingDetail());
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult Checkout(ShippingDetail detail)
+        {
+            var hoaDon = HttpContext.Session.Get<HoaDon>("HoaDon");
+            if (hoaDon == null || !hoaDon.ChiTietHoaDons.Any())
+            {
+                ModelState.AddModelError("", "Sorry, your cart is empty!");
+            }
+
+            if (ModelState.IsValid)
+            {
+                var body = new StringBuilder()
+                    .AppendLine("A new order has been submitted")
+                    .AppendLine("---")
+                    .AppendLine("Items:");
+
+                foreach (var c in hoaDon.ChiTietHoaDons)
+                {
+                    var subtotal = c.MovieObj.Price * c.SoLuong;
+                    body.AppendFormat("{0} x {1} (subtotal: {2:c})", c.SoLuong, c.MovieObj.Title, subtotal)
+                        .AppendLine();
+                }
+
+                body.AppendFormat("Total order value: {0:c}", hoaDon.TongTien)
+                    .AppendLine("---")
+                    .AppendLine("Ship to:")
+                    .AppendLine(detail.Name)
+                    .AppendLine(detail.Address)
+                    .AppendLine(detail.Mobile.ToString());
+
+                // TODO: điền gmail thật rồi mở comment code để gửi email
+                // EmailServiceNew.SendMailGoogleSmtp("BIS@ueh.edu.vn", detail.Email, "New order submitted!",
+                //     body.ToString(), "your@gmail.com", "your-gmail-password");
+
+                HttpContext.Session.Set<HoaDon>("HoaDon", new HoaDon());
+                return View("CheckoutCompleted");
+            }
+
+            return View(detail);
+        }
+    }
+}

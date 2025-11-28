@@ -1,0 +1,42 @@
+@using Microsoft.AspNetCore.Identity
+@using MSSV_NguyenNhatLinh.Models
+@using MSSV_NguyenNhatLinh.Extension
+@inject SignInManager<IdentityUser> SignInManager
+@inject UserManager<IdentityUser> UserManager
+
+@{
+    // Lấy giỏ hàng (nếu có) từ Session trước
+    var hoaDon = Context.Session.Get<HoaDon>("HoaDon");
+}
+
+<ul class="navbar-nav ms-auto">
+@if (SignInManager.IsSignedIn(User))
+{
+    <li class="nav-item">
+        <a class="nav-link text-light" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage">
+            Hello @User.Identity?.Name!
+        </a>
+    </li>
+    <li class="nav-item">
+        <form class="form-inline" asp-area="Identity" asp-page="/Account/Logout"
+              asp-route-returnUrl="@Url.Action("Index", "Movies", new { area = "" })">
+            <button type="submit" class="nav-link btn btn-link text-light">Logout</button>
+        </form>
+    </li>
+}
+else
+{
+    <li class="nav-item">
+        <a class="nav-link text-light" asp-area="Identity" asp-page="/Account/Register">Register</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link text-light" asp-area="Identity" asp-page="/Account/Login">Login</a>
+    </li>
+
+    @* Nếu có giỏ hàng, hiển thị Summary *@
+    @if (hoaDon != null && hoaDon.ChiTietHoaDons.Count > 0)
+    {
+        @await Html.PartialAsync("/Views/Movies/Summary.cshtml", hoaDon)
+    }
+}
+</ul>

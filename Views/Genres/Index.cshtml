@@ -1,0 +1,50 @@
+@model IEnumerable<MSSV_NguyenNhatLinh.Models.Genre>
+
+@{
+    ViewData["Title"] = "Danh sách thể loại";
+}
+
+<h1 class="mb-4">Danh sách thể loại</h1>
+
+<div class="d-flex justify-content-between mb-3">
+    <p class="text-muted mb-0">
+        Tổng cộng: @Model.Count() thể loại
+    </p>
+    <a asp-action="Create" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> Thêm thể loại mới
+    </a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        Chưa có thể loại nào. Bấm <strong>Thêm thể loại mới</strong> để tạo.
+    </div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+        @foreach (var item in Model)
+        {
+            <div class="col">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body d-flex flex-column">
+                        <h5 class="card-title mb-2">@item.Name</h5>
+
+                        <div class="mt-auto d-flex gap-2">
+                            <a asp-action="Edit" asp-route-id="@item.ID" class="btn btn-sm btn-outline-secondary">
+                                Sửa
+                            </a>
+                            <a asp-action="Details" asp-route-id="@item.ID" class="btn btn-sm btn-outline-info">
+                                Chi tiết
+                            </a>
+                            <a asp-action="Delete" asp-route-id="@item.ID" class="btn btn-sm btn-outline-danger">
+                                Xoá
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

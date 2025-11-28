@@ -1,0 +1,8 @@
+@model MSSV_NguyenNhatLinh.Models.HoaDon
+
+<div class="navbar-text">
+    <b>Giỏ hàng của bạn:</b>
+    @Model.ChiTietHoaDons.Sum(x => x.SoLuong) sản phẩm,
+    @Model.TongTien.ToString("c")
+    <a asp-controller="Movies" asp-action="Checkout" class="btn btn-sm btn-outline-light ms-2">Checkout</a>
+</div>

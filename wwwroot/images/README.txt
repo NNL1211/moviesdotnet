@@ -1,0 +1,1 @@
+Place no-image.jpg and your movie posters here.

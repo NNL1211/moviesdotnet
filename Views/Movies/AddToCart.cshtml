@@ -1,0 +1,44 @@
+@model MSSV_NguyenNhatLinh.Models.HoaDon
+
+@{
+    ViewData["Title"] = "Giỏ hàng";
+}
+
+<h2>Your cart</h2>
+<table id="cartTable" class="table">
+    <thead>
+        <tr>
+            <th>Số lượng</th>
+            <th>Sản phẩm</th>
+            <th class="text-end">Giá</th>
+            <th class="text-end">Thành tiền</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var hoaDonChiTiet in Model.ChiTietHoaDons)
+        {
+            <tr>
+                <td class="text-center">@hoaDonChiTiet.SoLuong</td>
+                <td>@hoaDonChiTiet.MovieObj.Title</td>
+                <td class="text-end">@hoaDonChiTiet.MovieObj.Price.ToString("c")</td>
+                <td class="text-end">@((hoaDonChiTiet.SoLuong * hoaDonChiTiet.MovieObj.Price).ToString("c"))</td>
+                <td>
+                    <a asp-action="RemoveFromCart" asp-route-maMovies="@hoaDonChiTiet.MaMovie"
+                       class="btn btn-sm btn-warning">Remove</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+    <tfoot>
+        <tr>
+            <td colspan="3" class="text-end">Total:</td>
+            <td class="text-end">@Model.TongTien.ToString("c")</td>
+            <td></td>
+        </tr>
+    </tfoot>
+</table>
+<div class="text-center">
+    <a asp-action="Index" class="btn btn-primary">Continue shopping</a>
+    <a asp-action="Checkout" class="btn btn-success">Checkout now</a>
+</div>
